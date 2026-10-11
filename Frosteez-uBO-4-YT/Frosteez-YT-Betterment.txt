@@ -4,10 +4,6 @@
 ! Homepage: https://github.com/bubbabdfjhgldkfhg/Frosteez-uBO/tree/main/Frosteez-uBO-4-YT
 ! Expires: 1 hours
 ! Version: 20Jun2026a
-! DOM note: migrated broken legacy selectors (#hover-overlays, ytd-menu-service-item-renderer,
-!   .badges, ytd-compact-video-renderer, #metadata-line, overlay-style=UPCOMING, title=) onto the
-!   new view-model components (yt-lockup-view-model, yt-list-item-view-model,
-!   .yt-content-metadata-view-model__metadata-row / -wiz__badge).
 
 ! Extras (Only use with Chrome Extension -> "Replace YouTube's Home with Subscriptions")
   !! Hide home page when redirecting to subscription page (if too slow)
@@ -18,9 +14,8 @@
   youtube.com##:matches-path(/subscriptions/) ytd-two-column-browse-results-renderer:style(width: 97vw !important)
 
 ! Home Page
-  !! Make the grid reflow when items are :remove()'d (no empty gaps). YouTube dropped the old
-  !! ytd-rich-grid-row wrappers, so the old display:contents rule was dead. Force the items
-  !! container to flex-wrap so removed tiles repack instead of leaving holes.
+  !! Make the grid reflow when items are :remove()'d: force the items container to flex-wrap
+  !! so removed tiles repack instead of leaving holes.
   youtube.com##ytd-rich-grid-renderer #contents:style(display: flex !important; flex-wrap: wrap !important; align-content: flex-start !important)
   !! Hide Watch Later & Add to Queue buttons
   youtube.com###hover-overlays, yt-thumbnail-hover-overlay-toggle-actions-view-model
@@ -99,16 +94,11 @@
     !! Hide anti-misinformation box
     youtube.com###clarify-box
   !! Description
-    !!! Put Channel name and description side-by-side when description is collapsed. [Disabled for now]
-    !youtube.com##[description-collapsed] #top-row:style(display: inline-flex !important)
-    !youtube.com###owner:style(margin-top: min(36px, calc((100vh - var(--ytd-watch-flexy-panel-max-height) - 182px)/2)) !important)
     !!! Hide unexpanded description
     youtube.com###snippet-text
     youtube.com###snippet.ytd-text-inline-expander
     !!! Hide "#X in Trending"
     youtube.com###info > a
-    !!! Hide "# Products" in description box (Broken)
-    !youtube.com###info > span:nth-of-type(4), span:nth-of-type(5)
     !!! Make unexpanded description box a little smaller
     youtube.com###bottom-row:style(display: inline-flex !important)
     youtube.com###description:style(min-width: fit-content !important)
@@ -137,10 +127,10 @@
   !! Hide chapters from search results
   youtube.com###expandable-metadata
 
-! Channel Page (migrated: old ytd-c4-tabbed-header-renderer is gone, now yt-page-header-renderer)
+! Channel Page
   !! Hide promo links in channel page header
   youtube.com##yt-page-header-renderer .ytPageHeaderViewModelAttribution
-  !! Hide "Join" button (now in the header, no longer an item-section)
+  !! Hide "Join" button
   youtube.com##button[aria-label="Join this channel"]:upward(1)
   ! Hide @handle row from channel header
   youtube.com##yt-page-header-renderer .ytContentMetadataViewModelMetadataRow:has-text(/^@[\w.-]+$/)
