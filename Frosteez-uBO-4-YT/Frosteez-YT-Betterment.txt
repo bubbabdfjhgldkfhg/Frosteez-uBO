@@ -3,13 +3,13 @@
 ! Description: Improve YouTube UI by hiding clutter and useless buttons, removing bad recommendations, and making better use of screen real estate.
 ! Homepage: https://github.com/bubbabdfjhgldkfhg/Frosteez-uBO/tree/main/Frosteez-uBO-4-YT
 ! Expires: 1 hours
-! Version: 20Jun2026a
+! Version: 8Dec2026a
 
 ! Extras (Only use with Chrome Extension -> "Replace YouTube's Home with Subscriptions")
   !! Hide home page when redirecting to subscription page (if too slow)
   youtube.com###destination-buttons:upward(#content)
   !! Hide sidebar // Maximize page width  
-  youtube.com##svg#menu-icon, #guide-button, #masthead-logo, tp-yt-app-drawer, ytd-mini-guide-renderer
+  youtube.com###guide-button, tp-yt-app-drawer, ytd-mini-guide-renderer
   youtube.com##ytd-page-manager.ytd-app:style(margin-left: 0px !important)
   youtube.com##:matches-path(/subscriptions/) ytd-two-column-browse-results-renderer:style(width: 97vw !important)
 
@@ -29,8 +29,6 @@
   youtube.com###masthead-skeleton-icons
   youtube.com###masthead #buttons > :not(ytd-topbar-menu-button-renderer)
   youtube.com###voice-search-button
-  !! Hide page view switch buttons
-  youtube.com##[aria-label="Switch to grid view"]:upward(#menu)
   !! Hide Upcoming live streams
   youtube.com##:is(ytd-video-renderer, ytd-rich-item-renderer):has(yt-content-metadata-view-model:has-text(/Scheduled for|Premieres/)):remove()
 
@@ -48,7 +46,7 @@
     youtube.com##yt-related-chip-cloud-renderer
     youtube.com##yt-lockup-view-model:first-of-type:style(margin-top: 0px !important)
     !!! Hide badges from recommended videos ("New", etc.) but keep commerce badges ("Members only")
-    youtube.com##.badges, #badges, .yt-content-metadata-view-model-wiz__badge:not(:has(.ytBadgeShapeCommerce)), .ytContentMetadataViewModelBadge:not(:has(.ytBadgeShapeCommerce))
+    youtube.com##.badges, #badges, .yt-content-metadata-view-model-wiz__badge:not(:has(.ytBadgeShapeCommerce)), .ytContentMetadataViewModelBadge:not(:has(.ytBadgeShapeCommerce)), ytd-watch-next-secondary-results-renderer yt-thumbnail-overlay-badge-view-model:not(:has(.ytBadgeShapeCommerce))
     !!! Hide "Mix" Thumbnails
     youtube.com##ytd-radio-renderer, ytd-compact-radio-renderer, ytd-compact-playlist-renderer, ytd-reel-shelf-renderer, a[data-is-mix="true"]
     !!! Hide movies from recommendations
@@ -73,9 +71,9 @@
     !!! Hide the leftover paused video frame in ended mode
     youtube.com##.ended-mode video
     !!! Hide uselesss buttons on video player
-    youtube.com##.ytp-chrome-top-buttons, .ytp-cards-button, .ytp-prev-button, .ytp-next-button, .ytp-miniplayer-button, .ytp-size-button, .ytp-remote-button, .ytp-fullscreen-button
+    youtube.com##.ytp-chrome-top-buttons, .ytp-cards-button, .ytp-prev-button, .ytp-next-button, .ytp-size-button, .ytp-remote-button, .ytp-fullscreen-button
     !!! Hide captions button if captions are unavailable
-    youtube.com##button[title="Subtitles/closed captions unavailable"]
+    youtube.com##button[title="Subtitles/closed captions unavailable"], button[aria-label="Subtitles/closed captions unavailable"]
     !!! Hide autoplay button if autoplay is disabled
     youtube.com##button[title="Autoplay is off"], button[aria-label="Autoplay is off"]
     !!! Hide "View Products" button
@@ -97,8 +95,6 @@
     !!! Hide unexpanded description
     youtube.com###snippet-text
     youtube.com###snippet.ytd-text-inline-expander
-    !!! Hide "#X in Trending"
-    youtube.com###info > a
     !!! Make unexpanded description box a little smaller
     youtube.com###bottom-row:style(display: inline-flex !important)
     youtube.com###description:style(min-width: fit-content !important)
