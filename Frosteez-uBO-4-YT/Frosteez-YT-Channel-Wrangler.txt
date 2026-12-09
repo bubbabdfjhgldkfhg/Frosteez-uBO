@@ -3,14 +3,16 @@
 ! Description: Cleanup Spammy Youtube Subscriptions. (These filters are personal preferences, not recommended for wide usage.)
 ! Homepage: https://github.com/bubbabdfjhgldkfhg/Frosteez-uBO/blob/main/Frosteez-uBO-4-YT/Frosteez-YT-Channel-Wrangler.txt
 ! Expires: 1 hours
-! Version: 10Jun2026a
+! Version: 8Dec2026a
 ! DOM note: anchored on the stable yt-content-metadata-view-model TAG + text content, NOT the
-!   volatile class names (YouTube A/B-s ytContentMetadataViewModelMetadataRow vs the kebab form).
-!     views = yt-content-metadata-view-model span:has-text(/views|watching/)
+!   volatile class names. YouTube serves two text formats and every regex accepts both:
+!     long  = "2K views" · "12 hours ago" · "1 day ago"
+!     short = "2K" · "12h ago" · "23 min ago" · "1d ago" · "2w ago" (live keeps "90 watching")
+!     views = yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/)
+!             (the whole span is a count, so channel-name text cannot match)
 !     age   = yt-content-metadata-view-model span:has-text(/ ago/)   (leading space avoids "Chicago" etc.)
+!             keep-window regexes: under a day = minute|hour|\d ?(sec|min|h) ago; days = \b[1-N] day|\b[1-N]d ago
 !     title = h3[title]    duration = badge-shape:has-text(/:\d\d/)
-!   Scoping the count/age spans to yt-content-metadata-view-model also keeps channel-name text from
-!   false-matching the view-count regexes (channel name is its own row in this DOM).
 
 ! Video Filters (:remove() is faster and more stable)
 
@@ -24,14 +26,14 @@
 ! channels by display-name text, GATED to collab tiles so solo look-alikes (NFL vs NFL Films) are safe.
   !! NFL + FORMULA 1 collabs: non-highlights now, highlights after 1 day
   youtube.com##ytd-rich-item-renderer:has(yt-avatar-stack-view-model):has(yt-content-metadata-view-model span:has-text(/NFL|FORMULA 1/i)):not(:has([title*="Highlight"i])):remove()
-  youtube.com##ytd-rich-item-renderer:has(yt-avatar-stack-view-model):has(yt-content-metadata-view-model span:has-text(/NFL|FORMULA 1/i)):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour/i))):remove()
+  youtube.com##ytd-rich-item-renderer:has(yt-avatar-stack-view-model):has(yt-content-metadata-view-model span:has-text(/NFL|FORMULA 1/i)):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|\d ?(sec|min|h) ago/i))):remove()
   !! CSIS collabs: after 2 days, or under 5k views
-  youtube.com##ytd-rich-item-renderer:has(yt-avatar-stack-view-model):has(yt-content-metadata-view-model span:has-text(/Center for Strategic/)):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):remove()
-  youtube.com##ytd-rich-item-renderer:has(yt-avatar-stack-view-model):has(yt-content-metadata-view-model span:has-text(/Center for Strategic/)):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^[5-9](\.\d)?K|\d{2,3}K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has(yt-avatar-stack-view-model):has(yt-content-metadata-view-model span:has-text(/Center for Strategic/)):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):remove()
+  youtube.com##ytd-rich-item-renderer:has(yt-avatar-stack-view-model):has(yt-content-metadata-view-model span:has-text(/Center for Strategic/)):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[5-9](\.\d)?K|\d{2,3}K|M/))):remove()
   !! First We Feast collabs: anything that isn't Hot Ones
   youtube.com##ytd-rich-item-renderer:has(yt-avatar-stack-view-model):has(yt-content-metadata-view-model span:has-text(/First We Feast/)):not(:has([title*="Hot Ones"i])):remove()
   !! Downhill254 collabs: after 5 days (matches the solo 5-day bracket)
-  youtube.com##ytd-rich-item-renderer:has(yt-avatar-stack-view-model):has(yt-content-metadata-view-model span:has-text(/Downhill254/)):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|^[1-4] day/i))):remove()
+  youtube.com##ytd-rich-item-renderer:has(yt-avatar-stack-view-model):has(yt-content-metadata-view-model span:has-text(/Downhill254/)):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|\b[1-4] day|\d ?(sec|min|h) ago|\b[1-4]d ago/i))):remove()
 
 ! Hide by video length — read runtime from the title aria-label (STABLE). The thumbnail badge is NOT
 !   usable: on hover YouTube plays a preview and the badge changes to elapsed time (1:32:36 -> 0:03),
@@ -44,73 +46,73 @@
 
 ! Hide by video age (age = yt-content-metadata-view-model span:has-text(/ ago/); excludes live/upcoming which lack "ago")
   !! Hide videos after 1 day
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(NFL|Formula1|SailGP)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour/i))):remove()
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(clearvaluetax9382|KymIllman|PlanetSailOnline|PrestonStewart|_JohnHammond|davidbombal|neilmcdonnell)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour/i))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(NFL|Formula1|SailGP)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|\d ?(sec|min|h) ago/i))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(clearvaluetax9382|KymIllman|PlanetSailOnline|PrestonStewart|_JohnHammond|davidbombal|neilmcdonnell)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|\d ?(sec|min|h) ago/i))):remove()
   !! Hide videos after 2 days
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(TomorrowsBuild|wgowshipping|CNBC|business|wsj|NASA|CovertCabal|SandboxxApp|livethforevermore|TheOperationsRoom|TheIntelReport|PerunAU|WardCarroll|FighterPilotPodcast|josemonkey|aloneintokyo|WeAreTheRace|claude|OpenAI|JomboyMedia|Medusa0xf)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):remove()
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(csis|cfr|BrookingsInstitution|CNASdc|ChathamHouse10|CarnegieEndowment|hudsoninstitute|FPRI|McCraryCyber|SIPRIorg|shieldoftherepublicpodcast9416|TheStimsonCenter)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(TomorrowsBuild|wgowshipping|CNBC|business|wsj|NASA|CovertCabal|SandboxxApp|livethforevermore|TheOperationsRoom|TheIntelReport|PerunAU|WardCarroll|FighterPilotPodcast|josemonkey|aloneintokyo|WeAreTheRace|claude|OpenAI|JomboyMedia|Medusa0xf)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(csis|cfr|BrookingsInstitution|CNASdc|ChathamHouse10|CarnegieEndowment|hudsoninstitute|FPRI|McCraryCyber|SIPRIorg|shieldoftherepublicpodcast9416|TheStimsonCenter)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):remove()
   !! Hide videos after 3 days
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(MilitaryAviationHistory|MentourPilot|TheB1M|BookingHunterTV|splunk_ml|SplunkHowTo|travis-hall|SeoulWalker|sequoiacapital|NFLFilms)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|^[12] day/i))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(MilitaryAviationHistory|MentourPilot|TheB1M|BookingHunterTV|splunk_ml|SplunkHowTo|travis-hall|SeoulWalker|sequoiacapital|NFLFilms)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|\b[12] day|\d ?(sec|min|h) ago|\b[12]d ago/i))):remove()
   !! Hide videos after 5 days (mostly for stuff that gets through the "age AND view count" section)
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(60minutes|Asianometry|FirstWeFeast|HooverInstitution|kermodeandmayostake|SailingUma|scottmanley|TechTechPotato|tested|veritasium|mkbhd|anthropic-ai|Stratechery|Fireship|scenicroutestothepast|toldinstone|BrianSuttererMD|bigboxSWE|downhill254skate)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|^[1-4] day/i))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(60minutes|Asianometry|FirstWeFeast|HooverInstitution|kermodeandmayostake|SailingUma|scottmanley|TechTechPotato|tested|veritasium|mkbhd|anthropic-ai|Stratechery|Fireship|scenicroutestothepast|toldinstone|BrianSuttererMD|bigboxSWE|downhill254skate)$/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|\b[1-4] day|\d ?(sec|min|h) ago|\b[1-4]d ago/i))):remove()
 
 ! Hide by view count (count span isolated by "views"/"watching" text, so channel names can't false-match)
   !! Hide videos <200 views
-  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has(a:matches-attr(href="/@(TheStimsonCenter|SIPRIorg|CNASdc)$/")):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/[2-9]\d\d|K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has(a:matches-attr(href="/@(TheStimsonCenter|SIPRIorg|CNASdc)$/")):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/[2-9]\d\d|K|M/))):remove()
   !! Hide videos <500 views
-  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has(a:matches-attr(href="/@(hudsoninstitute|FPRI)$/")):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^[5-9]\d\d|K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has(a:matches-attr(href="/@(hudsoninstitute|FPRI)$/")):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[5-9]\d\d|K|M/))):remove()
   !! Hide videos <1k views
-  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has(a:matches-attr(href="/@(BrookingsInstitution|CarnegieEndowment|cfr|ChathamHouse10)$/")):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has(a:matches-attr(href="/@(BrookingsInstitution|CarnegieEndowment|cfr|ChathamHouse10)$/")):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/K|M/))):remove()
   !! Hide videos <5k views
-  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has([href="/@csis"]):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^[5-9](\.\d)?K|\d{2,3}K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has([href="/@csis"]):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[5-9](\.\d)?K|\d{2,3}K|M/))):remove()
   !! Hide videos <10k views
-  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has([href="/@kermodeandmayostake"]):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/\d\dK|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has([href="/@kermodeandmayostake"]):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/\d\dK|M/))):remove()
   !! Hide videos <20k views
-  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has([href="/@HooverInstitution"]):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^[2-9]\dK|^\d{3}K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:not(:has([title*="Cyber"i])):has([href="/@HooverInstitution"]):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[2-9]\dK|^\d{3}K|M/))):remove()
   !! Hide videos <30k views
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(tested)$/")):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^[3-9]\dK|^\d{3}K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(tested)$/")):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[3-9]\dK|^\d{3}K|M/))):remove()
   !! Hide videos <50k views (if not live -> requires a "views" span)
-  youtube.com##ytd-rich-item-renderer:has([href="/@NASA"]):has(yt-content-metadata-view-model span:has-text(/ views/)):has(yt-content-metadata-view-model span:has-text(/ views/):not(:has-text(/^[5-9]\dK|^\d{3}K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has([href="/@NASA"]):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views)?$/)):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views)?$/):not(:has-text(/^[5-9]\dK|^\d{3}K|M/))):remove()
   !! Hide videos <75k views
-  youtube.com##ytd-rich-item-renderer:has([href="/@CNBC"]):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^7[5-9]K|^[89]\dK|^\d{3}K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has([href="/@CNBC"]):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^7[5-9]K|^[89]\dK|^\d{3}K|M/))):remove()
 
 ! Hide by age AND view count (item is old AND has no count span meeting the threshold)
   !! Hide videos after 2 days if <15k views
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(TechTechPotato)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^1[5-9]K|^[2-9]\dK|^\d{3}K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(TechTechPotato)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^1[5-9]K|^[2-9]\dK|^\d{3}K|M/))):remove()
   !! Hide videos after 2 days if <50k views
-  youtube.com##ytd-rich-item-renderer:has([href="/@kermodeandmayostake"]):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^[5-9]\dK|^\d{3}K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has([href="/@kermodeandmayostake"]):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[5-9]\dK|^\d{3}K|M/))):remove()
   !! Hide videos after 2 days if <150k views
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(tested|GoodTimesBadTimes)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^1[5-9]\dK|[2-9]\d\dK|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(tested|GoodTimesBadTimes)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^1[5-9]\dK|[2-9]\d\dK|M/))):remove()
   !! Hide videos after 2 days if <200k views
-  youtube.com##ytd-rich-item-renderer:has([href="/@Asianometry"]):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^[2-9]\d\dK|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has([href="/@Asianometry"]):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[2-9]\d\dK|M/))):remove()
   !! Hide videos after 2 days if <300k views
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(60minutes)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^[3-9]\d\dK|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(60minutes)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[3-9]\d\dK|M/))):remove()
   !! Hide videos after 2 days if <500k views
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(FoundAndExplained|CaspianReport)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^[5-9]\d\dK|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(FoundAndExplained|CaspianReport)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[5-9]\d\dK|M/))):remove()
   !! Hide videos after 2 days if <1M views
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(tomscottplus|NotWhatYouThink)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(tomscottplus|NotWhatYouThink)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/M/))):remove()
   !! Hide videos after 2 days if <2.5M views
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(mkbhd|RealLifeLore)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^2\.[5-9]M|^[3-9](\.\d)?M|\d\dM/))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(mkbhd|RealLifeLore)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^2\.[5-9]M|^[3-9](\.\d)?M|\d\dM/))):remove()
   !! Hide videos after 2 days if <4M views
-  youtube.com##ytd-rich-item-renderer:has([href="/@veritasium"]):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^[4-9](\.\d)?M|\d\dM/))):remove()
+  youtube.com##ytd-rich-item-renderer:has([href="/@veritasium"]):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[4-9](\.\d)?M|\d\dM/))):remove()
 
 ! Hide by title AND view count
   !! Hide 60 minutes videos w/ "Archive" or "Full Espisodes" in title if <15k views
-  youtube.com##ytd-rich-item-renderer:has([href="/@60minutes"]):has([title*="Archive"i], [title*="Full Episodes"i]):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/^1[5-9]K|^[2-9]\dK|^\d{3}K|M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has([href="/@60minutes"]):has([title*="Archive"i], [title*="Full Episodes"i]):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^1[5-9]K|^[2-9]\dK|^\d{3}K|M/))):remove()
 
 ! Hide by age AND title
   !! Hide all Channel videos w/ undesired keywords in title after 2 days
-  youtube.com##ytd-rich-item-renderer:has([href="/@downhill254skate"]):has([title*="podcast"i]):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):remove()
+  youtube.com##ytd-rich-item-renderer:has([href="/@downhill254skate"]):has([title*="podcast"i]):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):remove()
 
 ! Hide by length AND view count
   [Kept for templates]
   !! Hide videos <1hr if <1k views
-  !youtube.com##ytd-rich-item-renderer:has([href="/@channelname"]):has(badge-shape:has-text(/:\d\d:/):not(:has-text(/\d:\d\d:/))):has(yt-content-metadata-view-model span:has-text(/views|watching/):not(:has-text(/K|M/))):remove()
+  !youtube.com##ytd-rich-item-renderer:has([href="/@channelname"]):has(badge-shape:has-text(/:\d\d:/):not(:has-text(/\d:\d\d:/))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/K|M/))):remove()
 
 ! Hide by length AND age
   [Kept for templates]
   !! Hide videos after 2 days if <1hr
-  !youtube.com##ytd-rich-item-renderer:has([href="/@channelname"]):has(badge-shape:has-text(/:\d\d/):not(:has-text(/:\d\d:/))):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago/i))):remove()
+  !youtube.com##ytd-rich-item-renderer:has([href="/@channelname"]):has(badge-shape:has-text(/:\d\d/):not(:has-text(/:\d\d:/))):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):remove()
 
 ! Hide VODs
   [Kept for templates]
