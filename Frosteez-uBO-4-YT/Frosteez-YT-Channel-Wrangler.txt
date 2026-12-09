@@ -3,7 +3,7 @@
 ! Description: Cleanup Spammy Youtube Subscriptions. (These filters are personal preferences, not recommended for wide usage.)
 ! Homepage: https://github.com/bubbabdfjhgldkfhg/Frosteez-uBO/blob/main/Frosteez-uBO-4-YT/Frosteez-YT-Channel-Wrangler.txt
 ! Expires: 1 hours
-! Version: 8Dec2026d
+! Version: 8Dec2026e
 ! DOM note: anchored on the stable yt-content-metadata-view-model TAG + text content, NOT the
 !   volatile class names. YouTube serves two text formats and every regex accepts both:
 !     long  = "2K views" · "12 hours ago" · "1 day ago"
@@ -97,7 +97,7 @@
   !! Hide videos after 2 days if <500k views
   youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(FoundAndExplained|CaspianReport)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^[5-9]\d\dK|M/))):remove()
   !! Hide videos after 2 days if <1M views
-  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(tomscottplus|NotWhatYouThink)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/M/))):remove()
+  youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(NotWhatYouThink)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/M/))):remove()
   !! Hide videos after 2 days if <2.5M views
   youtube.com##ytd-rich-item-renderer:has(a:matches-attr(href="/@(mkbhd|RealLifeLore)/")):has(yt-content-metadata-view-model span:has-text(/ ago/):not(:has-text(/minute|hour|day ago|\d ?(sec|min|h) ago|\b1d ago/i))):has(yt-content-metadata-view-model span:has-text(/^[\d.,]+[KMB]?( views| watching)?$/):not(:has-text(/^2\.[5-9]M|^[3-9](\.\d)?M|\d\dM/))):remove()
   !! Hide videos after 2 days if <4M views
